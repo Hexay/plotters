@@ -78,7 +78,7 @@ macro_rules! make_numeric_coord {
                 // Corner case: If we have a range that have only one value,
                 // then we just assign everything to the only point
                 if self.1 == self.0 {
-                    return (limit.1 - limit.0) / 2;
+                    return limit.0 + (limit.1 - limit.0) / 2;
                 }
 
                 let logic_length = (*v as f64 - self.0 as f64) / (self.1 as f64 - self.0 as f64);
@@ -480,5 +480,12 @@ mod test {
         let coord: RangedCoordu32 = (0..u32::MAX).into();
         let p = coord.key_points(10);
         assert!(!p.is_empty() && p.len() <= 10);
+    }
+
+    #[test]
+    fn single_value_is_in_the_middle() {
+        let coord: RangedCoordf64 = (5.0..5.0).into();
+        assert_eq!(coord.map(&5.0, (100, 200)), 150);
+        assert_eq!(coord.map(&5.0, (350, 20)), 185);
     }
 }
