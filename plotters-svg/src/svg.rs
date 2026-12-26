@@ -9,10 +9,10 @@ use plotters_backend::{
 };
 
 use std::fmt::Write as _;
-use std::fs::File;
+use std::fs;
 #[allow(unused_imports)]
 use std::io::Cursor;
-use std::io::{BufWriter, Error, Write};
+use std::io::Error;
 use std::path::Path;
 
 struct Rgb(u8, u8, u8);
@@ -294,11 +294,7 @@ impl<'a> DrawingBackend for SVGBackend<'a> {
             while self.close_tag() {}
             match self.target {
                 Target::File(ref buf, path) => {
-                    let outfile = File::create(path).map_err(DrawingErrorKind::DrawingError)?;
-                    let mut outfile = BufWriter::new(outfile);
-                    outfile
-                        .write_all(buf.as_ref())
-                        .map_err(DrawingErrorKind::DrawingError)?;
+                    fs::write(path, buf).map_err(DrawingErrorKind::DrawingError)?;
                 }
                 Target::Buffer(_) => {}
             }
@@ -682,10 +678,17 @@ mod test {
         BLUE, RED, WHITE,
     };
     use plotters::style::text_anchor::{HPos, Pos, VPos};
-    use std::fs;
     use std::path::Path;
 
     static DST_DIR: &str = "target/test/svg";
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn present_returns_write_errors() {
+        // Opening `/dev/full` works, but every write to it fails.
+        let mut backend = SVGBackend::new("/dev/full", (100, 100));
+        assert!(backend.present().is_err());
+    }
 
     fn checked_save_file(name: &str, content: &str) {
         /*
